@@ -1,6 +1,6 @@
 # kw-coding-conventions
 
-The rules I give AI coding agents, and the tooling that makes them stick.
+`CLAUDE.md` guidelines and guardrails for coding.
 
 Coding agents write working code quickly. They also guess at unclear requests, build more than was asked, patch symptoms, and explain the patch in a confident comment. Each habit is small. Together they produce a codebase that nobody has fully read and that documents its own shortcuts.
 
