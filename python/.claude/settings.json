@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && PATH=\"$PWD/.venv/Scripts:$PWD/.venv/bin:$PATH\" python -m tools.post_edit_hook",
+            "timeout": 60,
+            "statusMessage": "Linting and type-checking"
+          }
+        ]
+      }
+    ]
+  }
+}

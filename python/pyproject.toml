@@ -1,0 +1,23 @@
+[tool.house_checks]
+source_directories = ["tools", "tests"]
+public_interface_directories = []
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "BLE", "FIX", "ERA", "PGH", "S110", "S112", "TID251", "RUF100"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "Fix the race or failure instead of sleeping."
+"typing.cast".msg = "Narrow the type with a runtime check instead of asserting it."
+
+[tool.mypy]
+strict = true
+files = ["tools", "tests"]
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
