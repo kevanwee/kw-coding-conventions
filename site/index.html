@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kw-coding-conventions: house rules for coding agents, and the checks behind them</title>
+<meta name="description" content="A one-page CLAUDE.md for any language, with a linter setup, check command and edit hook that enforce the mechanical rules in Python projects.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://kevanwee.github.io/kw-coding-conventions/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="House rules for coding agents, and the checks behind them">
+<meta property="og:description" content="A one-page CLAUDE.md for any language, and the Python checks that enforce what a tool can decide.">
+<meta property="og:url" content="https://kevanwee.github.io/kw-coding-conventions/">
+<meta property="og:image" content="https://kevanwee.github.io/kw-coding-conventions/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The line time.sleep(5) underlined in red, with the linter's message: Fix the race or failure instead of sleeping.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap">
+  <a class="name" href="#main">kw-coding-conventions</a>
+  <nav aria-label="Page">
+    <a href="#review">Example</a>
+    <a href="#enforced">Enforced</a>
+    <a href="#file">The file</a>
+    <a href="#setup">Set up</a>
+    <a href="https://github.com/kevanwee/kw-coding-conventions">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <h1>House rules for coding agents, and the <span class="squiggle">checks</span> behind them</h1>
+  <div class="hero-body">
+    <p class="lead">Agents guess at unclear requests, build more than was asked and patch symptoms. This is one page of rules against that, for any language. For Python projects it comes with a linter setup, a check command and an edit hook that enforce what a tool can decide.</p>
+    <div>
+      <div class="command">
+        <pre tabindex="0"><code id="fetch">curl -O https://raw.githubusercontent.com/kevanwee/kw-coding-conventions/main/CLAUDE.md</code></pre>
+        <button type="button" class="copy" data-copy="fetch" hidden>Copy</button>
+      </div>
+      <p class="fine">Run it in your project folder. Claude Code reads CLAUDE.md at the start of every session. If you already have one, merge the two by hand: this command replaces it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="review" id="review" aria-labelledby="review-title">
+  <div class="wrap">
+    <div class="intro">
+      <h2 id="review-title">“The export test fails now and then. Fix it.”</h2>
+      <p>We wrote both versions below to show the difference. The first turns the test green. Open a marked line to see the rule it breaks and what caught it.</p>
+    </div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-head"><h3>What a rushed agent writes</h3><button type="button" id="open-all" hidden>Open all</button></div>
+        <ol class="code">
+          <li><details><summary><code><u>"""Export helpers."""</u></code><span class="by tool">Comment linter</span></summary><div class="note"><p><q>No comments and no docstrings</q></p><p>It repeats the file name. Nothing checks it when the code changes.</p></div></details></li>
+          <li><code>import json</code></li>
+          <li><code>import time</code></li>
+          <li><code>from pathlib import Path</code></li>
+          <li><code>from threading import Thread</code></li>
+          <li><code> </code></li>
+          <li><code> </code></li>
+          <li><code>def save_total(path: Path, total: int) -&gt; None:</code></li>
+          <li><code>    text = json.dumps({"total": total})</code></li>
+          <li><details><summary><code>    <u>Thread(target=path.write_text, args=(text,)).start()</u></code><span class="by person">No tool</span></summary><div class="note"><p><q>Fix the cause, even in another file.</q></p><p>This is the cause. The function returns before the file is written. No check reported it, so it depends on the agent following the rule, or on your review.</p></div></details></li>
+          <li><code> </code></li>
+          <li><code> </code></li>
+          <li><details><summary><code>def read_total(path: Path, <u>retries: int = 3</u>) -&gt; int:</code><span class="by person">No tool</span></summary><div class="note"><p><q>Build what was asked and nothing more: … no unrequested options</q></p><p>Nobody asked for retries, and nothing uses the setting. No check reported it.</p></div></details></li>
+          <li><details><summary><code>    <u># Give the export time to finish</u></code><span class="by tool">Comment linter</span></summary><div class="note"><p><q>No comments and no docstrings</q></p><p>The comment makes a patch look like a decision.</p></div></details></li>
+          <li><details open><summary><code>    <u>time.sleep(5)</u></code><span class="by tool">Ruff TID251</span></summary><div class="note"><p><q>Never turn a check green with a sleep</q></p><p>The sleep hides the fault in <code>save_total</code>. With it the test passes. When we deleted this line, the test failed in 18 of 30 runs. That count depends on timing and will differ on your machine.</p></div></details></li>
+          <li><code>    try:</code></li>
+          <li><code>        return int(json.loads(path.read_text())["total"])</code></li>
+          <li><details><summary><code>    <u>except Exception:</u></code><span class="by tool">Ruff BLE001</span></summary><div class="note"><p><q>Never turn a check green with … a swallowed exception.</q></p><p>A missing or damaged file now reads as a total of 0.</p></div></details></li>
+          <li><details><summary><code>        <u># TODO: handle this properly</u></code><span class="by tool">Ruff FIX002, comment linter</span></summary><div class="note"><p><q>No comments and no docstrings, including TODO, FIXME and HACK.</q></p><p>The work is not finished, and the note is where that gets hidden.</p></div></details></li>
+          <li><code>        return 0</code></li>
+        </ol>
+      </div>
+
+      <div class="pane after">
+        <div class="pane-head"><h3>Where the rules lead</h3></div>
+        <ol class="code">
+          <li><code>import json</code></li>
+          <li><code>from pathlib import Path</code></li>
+          <li><code> </code></li>
+          <li><code> </code></li>
+          <li><code>def save_total(path: Path, total: int) -&gt; None:</code></li>
+          <li><code>    path.write_text(json.dumps({"total": total}))</code></li>
+          <li><code> </code></li>
+          <li><code> </code></li>
+          <li><code>def read_total(path: Path) -&gt; int:</code></li>
+          <li><code>    return int(json.loads(path.read_text())["total"])</code></li>
+        </ol>
+        <p>The file is written before <code>save_total</code> returns, so there is nothing to wait for. If the file is bad, the reader finds out.</p>
+        <h4>The test, the same for both</h4>
+<pre tabindex="0"><code>def test_total_can_be_read_as_soon_as_it_is_saved(
+    tmp_path: Path,
+) -&gt; None:
+    save_total(tmp_path / "order.json", 4200)
+    assert read_total(tmp_path / "order.json") == 4200</code></pre>
+      </div>
+    </div>
+
+    <h3 class="run-title"><code>python -m tools.check</code></h3>
+    <div class="panes results">
+      <div>
+<pre tabindex="0"><code><b class="fail">FAIL</b> no-comments
+<b class="fail">FAIL</b> ruff
+<b class="pass">ok</b>   mypy
+<b class="pass">ok</b>   pytest</code></pre>
+        <details class="full"><summary>Full output</summary>
+<pre tabindex="0"><code>--- no-comments
+shop/export.py:1: docstring or bare string not allowed
+shop/export.py:14: comment not allowed: # Give the export time to finish
+shop/export.py:19: comment not allowed: # TODO: handle this properly
+
+
+--- ruff
+TID251 `time.sleep` is banned: Fix the race or failure instead of sleeping.
+  --&gt; shop/export.py:15:5
+   |
+13 | def read_total(path: Path, retries: int = 3) -&gt; int:
+14 |     # Give the export time to finish
+15 |     time.sleep(5)
+   |     ^^^^^^^^^^
+16 |     try:
+17 |         return int(json.loads(path.read_text())["total"])
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --&gt; shop/export.py:18:12
+   |
+16 |     try:
+17 |         return int(json.loads(path.read_text())["total"])
+18 |     except Exception:
+   |            ^^^^^^^^^
+19 |         # TODO: handle this properly
+20 |         return 0
+   |
+
+FIX002 Line contains TODO, consider resolving the issue
+  --&gt; shop/export.py:19:11
+   |
+17 |         return int(json.loads(path.read_text())["total"])
+18 |     except Exception:
+19 |         # TODO: handle this properly
+   |           ^^^^
+20 |         return 0
+   |</code></pre></details>
+        <p>Exit code 1. The tests and types pass, so either one alone would have let this through.</p>
+      </div>
+      <div>
+<pre tabindex="0"><code><b class="pass">ok</b>   no-comments
+<b class="pass">ok</b>   ruff
+<b class="pass">ok</b>   mypy
+<b class="pass">ok</b>   pytest</code></pre>
+        <p>Exit code 0.</p>
+      </div>
+    </div>
+    <p class="fine">Recorded with Python 3.13, Ruff 0.17.8 and mypy 2.5.0. The page replays the output; it does not run the checks. Folder names before <code>shop/</code> are cut.</p>
+  </div>
+</section>
+
+<section class="enforced wrap" id="enforced" aria-labelledby="enforced-title">
+  <div class="intro">
+    <h2 id="enforced-title">What a tool enforces, and what it can’t</h2>
+    <p>An agent can forget a written rule or argue around it. A failing check doesn’t depend on memory. So whatever a tool can decide, a tool decides. The rest still needs a person.</p>
+  </div>
+  <div class="split">
+    <div>
+      <h3>A tool decides</h3>
+      <dl>
+        <div><dt>No comments or docstrings</dt><dd>Comment linter</dd></div>
+        <div><dt>No <code>time.sleep</code> and no <code>typing.cast</code></dt><dd>Ruff TID251</dd></div>
+        <div><dt>No blind <code>except Exception</code></dt><dd>Ruff BLE001</dd></div>
+        <div><dt>No blanket <code>type: ignore</code></dt><dd>Ruff PGH003</dd></div>
+        <div><dt>Types hold</dt><dd>mypy, strict mode</dd></div>
+        <div><dt>Behaviour holds</dt><dd>pytest</dd></div>
+      </dl>
+    </div>
+    <div class="person">
+      <h3>The agent and your review decide</h3>
+      <ul>
+        <li>Assumptions are written down, and unclear requests are questioned.</li>
+        <li>Nothing was built that nobody asked for.</li>
+        <li>The fix is at the cause, not at the symptom.</li>
+        <li>No retry loop or longer timeout was added to get a green check.</li>
+        <li>Every changed line serves the request.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="aside">A suppression such as <code># noqa: TID251</code> is accepted when an issue link or <code>constraint: &lt;reason&gt;</code> follows it. The linter checks that a reason is there. Whether it is a good one is for you to judge.</p>
+</section>
+
+<section class="file" id="file" aria-labelledby="file-title">
+  <div class="wrap file-grid">
+    <div>
+      <h2 id="file-title">The whole page of rules</h2>
+      <p>This is the current <code>CLAUDE.md</code> from the repository. Copy it into your project, fill in the repo map near the top, and replace the check command if you don’t use Python.</p>
+      <div class="actions">
+        <button type="button" class="copy solid" data-copy="rules" hidden>Copy CLAUDE.md</button>
+        <a href="https://github.com/kevanwee/kw-coding-conventions/blob/main/CLAUDE.md">Read it on GitHub</a>
+      </div>
+    </div>
+    <pre tabindex="0" id="rules-box" hidden><code id="rules"></code></pre>
+  </div>
+</section>
+
+<section class="cost wrap" aria-labelledby="cost-title">
+  <h2 id="cost-title">What it costs</h2>
+  <p>The rules slow small jobs down, and banning comments is a strong position. They suit applications and internal tools. They suit teaching code much less, and also code whose readers can’t see the tests and docs. Change what doesn’t fit.</p>
+</section>
+
+<section class="setup wrap" id="setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Set it up in a Python project</h2>
+  <ol>
+    <li>
+      <div><h3>Copy the files</h3><p>Start next to your project folder, here called <code>your-project</code>. This replaces files with the same name. If you already have a <code>pyproject.toml</code> or <code>.claude/settings.json</code>, merge the sections by hand instead.</p></div>
+      <div class="command"><pre tabindex="0"><code id="copy-files">git clone https://github.com/kevanwee/kw-coding-conventions.git
+cp kw-coding-conventions/CLAUDE.md your-project/
+cp -r kw-coding-conventions/python/. your-project/</code></pre><button type="button" class="copy" data-copy="copy-files" hidden>Copy</button></div>
+    </li>
+    <li>
+      <div><h3>Install the checkers and run them</h3><p>Python 3.12 or later. The command exits 0 when everything passes. On Windows the activate script is <code>.venv\Scripts\activate</code>.</p></div>
+      <div class="command"><pre tabindex="0"><code id="install">cd your-project
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m tools.check</code></pre><button type="button" class="copy" data-copy="install" hidden>Copy</button></div>
+    </li>
+    <li>
+      <div><h3>Point it at your code</h3><p>In <code>pyproject.toml</code>, name your own folders. Then fill in the repo map in <code>CLAUDE.md</code>.</p></div>
+      <div class="command"><pre tabindex="0"><code id="folders">[tool.house_checks]
+source_directories = ["shop", "tests"]
+
+[tool.mypy]
+files = ["shop", "tests"]</code></pre></div>
+    </li>
+    <li>
+      <div><h3>Restart Claude Code</h3><p>It then picks up the hook, which runs the comment linter, Ruff and mypy after each edit and hands any failure back to Claude. Edits made through shell commands bypass it.</p><p>The hook is tested on Windows with Git Bash. It is written to run on macOS and Linux too, but Claude Code has not been tested with it there.</p></div>
+    </li>
+  </ol>
+</section>
+</main>
+
+<footer class="wrap">
+  <a href="https://github.com/kevanwee/kw-coding-conventions">Source</a>
+  <a href="https://github.com/kevanwee">kevanwee on GitHub</a>
+</footer>
+</body>
+</html>

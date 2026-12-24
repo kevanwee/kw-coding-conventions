@@ -2,6 +2,8 @@
 
 `CLAUDE.md` guidelines and guardrails for coding.
 
+See the rules applied to a small piece of code: <https://kevanwee.github.io/kw-coding-conventions/>
+
 Coding agents write working code quickly. They also guess at unclear requests, build more than was asked, patch symptoms, and explain the patch in a confident comment. Each habit is small. Together they produce a codebase that nobody has fully read and that documents its own shortcuts.
 
 This repo has two parts:
